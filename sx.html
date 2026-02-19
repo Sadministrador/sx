@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SX Provador Oficial</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', Arial, sans-serif; background: #000; color: #fff; text-align: center; padding: 10px; margin: 0; overflow-x: hidden; }
+        #bannerLoja { width: 100%; max-width: 500px; height: auto; margin-bottom: 10px; border-radius: 10px; display: none; }
+        h1 { font-size: 1.4rem; margin: 15px 0; letter-spacing: 2px; text-transform: uppercase; }
+        .s-vermelho { color: #ff0000; font-weight: 900; }
+        .x-branco { color: #ffffff; font-weight: 900; }
+        .provador-branco { color: #ffffff; font-weight: 300; margin-left: 5px; }
+        #status { font-family: 'Georgia', serif; font-size: 1.8rem; color: #ffd700; margin-bottom: 25px; text-transform: uppercase; letter-spacing: 4px; font-weight: bold; }
+
+        #projetoFinal { 
+            position: relative; 
+            width: 320px; 
+            height: 500px; 
+            margin: 0 auto; 
+            background-color: #ffffff; 
+            overflow: hidden; 
+            border-radius: 15px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .tipo-pessoa { 
+            position: absolute; 
+            top: 0; height: 100%; width: auto; 
+            z-index: 5; display: flex; justify-content: center;
+        }
+        .tipo-pessoa img { height: 100%; width: auto; object-fit: contain; pointer-events: none; }
+
+        /* NOME DA LOJA NA LATERAL */
+        #nomeLojaNaFoto {
+            position: absolute; top: 65%; left: 35px;
+            transform: translateY(-50%) rotate(-90deg);
+            transform-origin: left center;
+            font-family: 'Georgia', serif; font-size: 1.1rem; color: #000 !important;
+            z-index: 200; text-transform: uppercase; letter-spacing: 6px; font-weight: 900; pointer-events: none;
+        }
+
+        #logoExibicao { position: absolute; top: 20px; left: 50%; transform: translateX(-50%); max-width: 90px; z-index: 200; display: none; }
+
+        .controles { display: flex; flex-direction: column; align-items: center; gap: 10px; margin: 20px 0; }
+        .btn { width: 90%; max-width: 350px; font-size: 1rem; padding: 14px; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; color: white; text-transform: uppercase; }
+        .btn-blue { background: #0044ff; }
+        .btn-pink { background: #e60073; }
+        .btn-green { background: #008f39; }
+        .btn-red { background: #cc0000; margin-top: 5px; }
+
+        .galeria-local { background: #ffffff; padding: 20px 10px; border-radius: 20px 20px 0 0; margin-top: 30px; }
+        #listaRoupas { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+        .thumb-box { position: relative; width: 100%; }
+        .thumb-item { width: 100%; aspect-ratio: 1/1; object-fit: contain; background: #fdfdfd; border: 1px solid #eee; border-radius: 12px; }
+        
+        /* BOX DA ROUPA NO PROVADOR */
+        .draggable { position: absolute; cursor: move; touch-action: none; will-change: width, height; }
+        .draggable img { width: 100%; height: 100%; display: block; }
+
+        /* BOTÕES DE AJUSTE */
+        .handle {
+            position: absolute; width: 34px; height: 34px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            color: #fff; font-weight: bold; border: 2px solid #fff; z-index: 1001;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.4);
+        }
+        /* Amarelo - Lado (Largura) */
+        .handle-width { background: #ffd700; color: #000; right: -17px; top: 50%; transform: translateY(-50%); cursor: ew-resize; }
+        /* Azul - Baixo (Altura) */
+        .handle-height { background: #0044ff; bottom: -17px; left: 50%; transform: translateX(-50%); cursor: ns-resize; }
+
+        .hidden { display: none !important; }
+        #area-admin-config { margin: 15px auto; background: #111; padding: 15px; border-radius: 10px; border: 1px solid #e60073; max-width: 380px; display: flex; flex-direction: column; gap: 10px; }
+    </style>
+</head>
+<body>
+
+    <img id="bannerLoja" src="">
+    <h1><span class="s-vermelho">S</span><span class="x-branco">X</span><span class="provador-branco">PROVADOR</span></h1>
+    <div id="status"><span id="nomeLojaTitulo">CARREGANDO...</span></div>
+
+    <div id="area-admin-config" class="hidden">
+        <input type="text" id="inputNomeLoja" placeholder="Nome da Loja" style="padding:10px;">
+        <button class="btn-pink" onclick="salvarNomeLoja()">SALVAR NOME</button>
+        <button class="btn-blue" onclick="document.getElementById('bannerInput').click()">SUBIR BANNER</button>
+        <button class="btn-blue" onclick="document.getElementById('logoInput').click()">SUBIR LOGO</button>
+        <input type="file" id="bannerInput" hidden accept="image/*">
+        <input type="file" id="logoInput" hidden accept="image/*">
+    </div>
+
+    <div class="controles">
+        <button class="btn btn-blue" onclick="document.getElementById('personInput').click()">1. ESCOLHER MINHA FOTO</button>
+        <div id="area-admin-botoes" class="hidden" style="width:100%; display:flex; flex-direction:column; align-items:center; gap:8px;">
+            <button class="btn btn-pink" onclick="document.getElementById('clothInput').click()">2. ADICIONAR ROUPAS</button>
+            <button class="btn btn-green" onclick="finalizarVitrine()">3. TRAVAR MODO CLIENTE</button>
+        </div>
+    </div>
+
+    <div id="projetoFinal">
+        <img id="logoExibicao" src="">
+        <div id="nomeLojaNaFoto"></div>
+    </div>
+    
+    <button class="btn btn-red" onclick="salvarLook()">BAIXAR LOOK COMPLETO</button>
+
+    <div class="galeria-local">
+        <strong style="color:#000; display:block; margin-bottom:15px;">VITRINE</strong>
+        <div id="listaRoupas"></div>
+    </div>
+
+    <input type="file" id="personInput" hidden accept="image/*">
+    <input type="file" id="clothInput" hidden accept="image/*" multiple>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getDatabase, ref, set, onValue, push, remove } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCXTQ932v0Amnbtha01BzFsUfUZKnwYQIA",
+            authDomain: "chofer-522be.firebaseapp.com",
+            databaseURL: "https://chofer-522be-default-rtdb.firebaseio.com",
+            projectId: "chofer-522be",
+            storageBucket: "chofer-522be.firebasestorage.app",
+            messagingSenderId: "81306033578",
+            appId: "1:81306033578:web:0c3688bc455a51b972dfd3"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+        const params = new URLSearchParams(window.location.search);
+        const lojaID = params.get('id') || 'loja01';
+        const isAdmin = params.get('admin') === '1';
+
+        if (isAdmin) {
+            document.getElementById('area-admin-config').classList.remove('hidden');
+            document.getElementById('area-admin-botoes').classList.remove('hidden');
+        }
+
+        onValue(ref(db, `vitrines/${lojaID}/nome`), (s) => {
+            const n = s.val() || "";
+            document.getElementById('nomeLojaTitulo').textContent = n;
+            document.getElementById('nomeLojaNaFoto').textContent = n.replace(/[0-9]/g, '').trim();
+        });
+        
+        onValue(ref(db, `vitrines/${lojaID}/logo`), (s) => { if(s.val()){ logoExibicao.src = s.val(); logoExibicao.style.display='block'; } });
+        onValue(ref(db, `vitrines/${lojaID}/banner`), (s) => { if(s.val()){ bannerLoja.src = s.val(); bannerLoja.style.display='block'; } });
+
+        onValue(ref(db, `vitrines/${lojaID}`), (snapshot) => {
+            const lista = document.getElementById('listaRoupas');
+            lista.innerHTML = "";
+            const data = snapshot.val() || {};
+            Object.entries(data).forEach(([key, value]) => {
+                if (!['nome','logo','banner'].includes(key)) {
+                    const box = document.createElement('div'); box.className = 'thumb-box';
+                    const img = document.createElement('img'); img.src = value; img.className = 'thumb-item';
+                    img.onclick = () => adicionarAoProvador(value);
+                    if (isAdmin) {
+                        const x = document.createElement('button'); x.innerHTML = "X"; x.className = "btn-x";
+                        x.onclick = (e) => { e.stopPropagation(); remove(ref(db, `vitrines/${lojaID}/${key}`)); };
+                        box.appendChild(x);
+                    }
+                    box.appendChild(img);
+                    lista.appendChild(box);
+                }
+            });
+        });
+
+        let zIndexCont = 100;
+        function adicionarAoProvador(src, tipo = 'roupa') {
+            const projeto = document.getElementById('projetoFinal');
+            if (tipo === 'pessoa') {
+                document.querySelectorAll('.tipo-pessoa').forEach(p => p.remove());
+                const div = document.createElement('div'); div.className = 'tipo-pessoa';
+                div.innerHTML = `<img src="${src}">`; 
+                projeto.appendChild(div);
+            } else {
+                document.querySelectorAll('.tipo-roupa').forEach(r => r.remove());
+                const container = document.createElement('div');
+                container.className = 'draggable tipo-roupa';
+                container.style.width = '180px'; container.style.height = '220px';
+                container.style.left = '70px'; container.style.top = '100px';
+                container.style.zIndex = zIndexCont++;
+                
+                const img = document.createElement('img'); img.src = src; img.draggable = false;
+                
+                const btnWidth = document.createElement('div'); btnWidth.className = 'handle handle-width'; btnWidth.innerHTML = 'L';
+                const btnHeight = document.createElement('div'); btnHeight.className = 'handle handle-height'; btnHeight.innerHTML = 'A';
+                
+                container.appendChild(img); container.appendChild(btnWidth); container.appendChild(btnHeight);
+                projeto.appendChild(container);
+                setupAjustes(container, btnWidth, btnHeight);
+            }
+        }
+
+        function setupAjustes(el, hWidth, hHeight) {
+            let mode = null, startX, startY, startW, startH, startLeft, startTop;
+
+            const onStart = (ev) => {
+                const t = ev.type.includes('touch') ? ev.touches[0] : ev;
+                if (ev.target === hWidth) mode = 'width';
+                else if (ev.target === hHeight) mode = 'height';
+                else mode = 'move';
+
+                startX = t.clientX; startY = t.clientY;
+                startW = el.offsetWidth; startH = el.offsetHeight;
+                startLeft = el.offsetLeft; startTop = el.offsetTop;
+                el.style.zIndex = zIndexCont++;
+                ev.preventDefault();
+            };
+
+            const onMove = (ev) => {
+                if (!mode) return;
+                const t = ev.type.includes('touch') ? ev.touches[0] : ev;
+                const dx = t.clientX - startX;
+                const dy = t.clientY - startY;
+
+                if (mode === 'move') {
+                    el.style.left = (startLeft + dx) + 'px';
+                    el.style.top = (startTop + dy) + 'px';
+                } else if (mode === 'width') {
+                    el.style.width = Math.max(40, startW + dx) + 'px';
+                } else if (mode === 'height') {
+                    el.style.height = Math.max(40, startH + dy) + 'px';
+                }
+            };
+
+            const onEnd = () => mode = null;
+
+            el.addEventListener('mousedown', onStart); el.addEventListener('touchstart', onStart, {passive: false});
+            window.addEventListener('mousemove', onMove); window.addEventListener('touchmove', onMove, {passive: false});
+            window.addEventListener('mouseup', onEnd); window.addEventListener('touchend', onEnd);
+        }
+
+        window.salvarLook = () => {
+            const projeto = document.getElementById('projetoFinal');
+            const handles = document.querySelectorAll('.handle');
+            handles.forEach(h => h.style.display = 'none');
+            setTimeout(() => {
+                html2canvas(projeto, { useCORS: true, scale: 3 }).then(canvas => {
+                    const link = document.createElement('a');
+                    link.download = `look-sx.png`; link.href = canvas.toDataURL(); link.click();
+                    handles.forEach(h => h.style.display = 'flex');
+                });
+            }, 300);
+        };
+
+        document.getElementById('personInput').onchange = (e) => {
+            const r = new FileReader(); r.onload = (ev) => adicionarAoProvador(ev.target.result, 'pessoa');
+            r.readAsDataURL(e.target.files[0]);
+        };
+        document.getElementById('clothInput').onchange = (e) => {
+            Array.from(e.target.files).forEach(file => {
+                const reader = new FileReader(); reader.onload = (ev) => set(push(ref(db, `vitrines/${lojaID}`)), ev.target.result);
+                reader.readAsDataURL(file);
+            });
+        };
+        window.salvarNomeLoja = () => { const n = document.getElementById('inputNomeLoja').value; if(n) set(ref(db, `vitrines/${lojaID}/nome`), n); };
+        window.finalizarVitrine = () => { document.getElementById('area-admin-config').classList.add('hidden'); document.getElementById('area-admin-botoes').classList.add('hidden'); };
+    </script>
+</body>
+</html>
